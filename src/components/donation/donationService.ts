@@ -1,6 +1,18 @@
 /** The one message for any failure that has no better one from the server. */
 const SUBMIT_FAILED = "We couldn't submit your confirmation. Please try again."
 
+/**
+ * The screenshot never reached storage: the upload library, the request for an
+ * upload URL or the transfer itself failed. Its message is for developers; the
+ * donor is shown plain wording instead (see ConfirmationStep).
+ */
+export class ScreenshotUploadError extends Error {
+  constructor(cause: unknown) {
+    super('Screenshot upload failed', { cause })
+    this.name = 'ScreenshotUploadError'
+  }
+}
+
 /** The upload library is about a quarter of the home page's JavaScript and is
  * only needed to submit, so it is its own chunk. */
 const loadUploader = () => import('@vercel/blob/client')
@@ -54,15 +66,18 @@ export async function submitDonation(submission: DonationSubmission): Promise<vo
   // storage path.
   const pathname = `donations/${crypto.randomUUID()}.${extension}`
 
-  // A failed download must not show the donor a module-loading error.
-  const { uploadPresigned } = await loadUploader().catch(() => {
-    throw new Error(SUBMIT_FAILED)
-  })
-
-  const blob = await uploadPresigned(pathname, submission.screenshot, {
-    access: 'private',
-    handleUploadUrl: '/api/uploads/screenshot',
-  })
+  // Neither a library error nor a module-loading error may reach the donor.
+  const blob = await loadUploader()
+    .then(({ uploadPresigned }) =>
+      uploadPresigned(pathname, submission.screenshot, {
+        access: 'private',
+        handleUploadUrl: '/api/uploads/screenshot',
+      }),
+    )
+    .catch((error: unknown) => {
+      console.error('Screenshot upload failed', error)
+      throw new ScreenshotUploadError(error)
+    })
 
   const response = await fetch('/api/donations', {
     method: 'POST',

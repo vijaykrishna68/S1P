@@ -38,18 +38,58 @@ describe('submitDonation with the upload library loaded on demand', () => {
     })
   })
 
-  it("shows the donor's usual message, and sends nothing, if the library cannot load", async () => {
-    vi.doMock('@vercel/blob/client', () => {
-      throw new TypeError('Failed to fetch dynamically imported module')
-    })
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-    const { submitDonation } = await import('./donationService')
+  it.each([
+    [
+      'the library cannot load',
+      () => {
+        throw new TypeError('Failed to fetch dynamically imported module')
+      },
+    ],
+    [
+      'the upload is refused',
+      () => ({
+        uploadPresigned: vi
+          .fn()
+          .mockRejectedValue(
+            new Error('Vercel Blob: Failed to retrieve the presigned URL'),
+          ),
+      }),
+    ],
+  ])(
+    'reports an upload failure, logs the cause and records nothing if %s',
+    async (_, mock) => {
+      vi.doMock('@vercel/blob/client', mock)
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { submitDonation, ScreenshotUploadError } = await import('./donationService')
 
-    await expect(submitDonation(submission)).rejects.toThrow(
-      "We couldn't submit your confirmation. Please try again.",
+      const error = await submitDonation(submission).catch((e: unknown) => e)
+
+      expect(error).toBeInstanceOf(ScreenshotUploadError)
+      expect(log).toHaveBeenCalledWith('Screenshot upload failed', (error as Error).cause)
+      expect(fetchMock).not.toHaveBeenCalled()
+      log.mockRestore()
+    },
+  )
+
+  it("passes the server's own message through when recording the donation fails", async () => {
+    vi.doMock('@vercel/blob/client', () => ({
+      uploadPresigned: vi.fn().mockResolvedValue({ url: 'https://blob/proof' }),
+    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: { message: 'Too many submissions.' } }),
+      }),
     )
-    expect(fetchMock).not.toHaveBeenCalled()
+    const { submitDonation, ScreenshotUploadError } = await import('./donationService')
+
+    const error = await submitDonation(submission).catch((e: unknown) => e)
+
+    expect(error).not.toBeInstanceOf(ScreenshotUploadError)
+    expect((error as Error).message).toBe('Too many submissions.')
   })
 
   it('warms up without surfacing a failed download', async () => {

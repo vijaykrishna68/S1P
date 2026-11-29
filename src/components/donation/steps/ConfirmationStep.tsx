@@ -1,11 +1,11 @@
-import { useReducer, useRef, type FormEvent } from 'react'
+import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { useAutoFocus } from '../../ui/useAutoFocus'
 import { FormField, fieldControlClasses } from '../FormField'
 import { ScreenshotUploader } from '../ScreenshotUploader'
 import { useScreenshotUpload } from '../useScreenshotUpload'
-import { submitDonation } from '../donationService'
+import { ScreenshotUploadError, submitDonation } from '../donationService'
 import {
   createInitialFormState,
   formReducer,
@@ -18,6 +18,8 @@ interface ConfirmationStepProps {
 }
 
 const inputClasses = fieldControlClasses
+
+const UPLOAD_ALERT_ID = 'upload-error'
 
 // Priority order for moving focus to the first invalid field after a failed
 // submit attempt — screen reader and keyboard users get taken straight to
@@ -37,9 +39,18 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
   // retries so the server can treat a resubmit as a no-op. See
   // donationService.ts's DonationSubmission.idempotencyKey.
   const idempotencyKeyRef = useRef<string | null>(null)
+  // The last failure was the screenshot upload, which gets its own wording and a
+  // retry; every other failure keeps the server's message.
+  const [uploadFailed, setUploadFailed] = useState(false)
+  const showUploadError = form.submission === 'error' && uploadFailed
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault()
+  useEffect(() => {
+    if (showUploadError) document.getElementById(UPLOAD_ALERT_ID)?.focus()
+  }, [showUploadError])
+
+  // Used by the form's submit and by "Try again": the upload is the first thing
+  // a submission does.
+  const submit = async () => {
     if (form.submission === 'submitting') return // no duplicate submissions
 
     const errors = validateConfirmationForm(form.values, upload.state)
@@ -55,6 +66,7 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
 
     idempotencyKeyRef.current ??= crypto.randomUUID()
 
+    setUploadFailed(false)
     dispatch({ type: 'SUBMIT_STARTED' })
     try {
       await submitDonation({
@@ -66,6 +78,7 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
       })
       onSuccess()
     } catch (err) {
+      setUploadFailed(err instanceof ScreenshotUploadError)
       dispatch({
         type: 'SUBMIT_FAILED',
         message:
@@ -74,6 +87,11 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
             : "We couldn't submit your confirmation. Please try again.",
       })
     }
+  }
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    void submit()
   }
 
   const isSubmitting = form.submission === 'submitting'
@@ -175,7 +193,23 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
           />
         </FormField>
 
-        {form.submission === 'error' && (
+        {showUploadError && (
+          <Alert
+            id={UPLOAD_ALERT_ID}
+            tabIndex={-1}
+            tone="error"
+            title="We couldn't upload your screenshot."
+            action={
+              <Button variant="secondary" onClick={() => void submit()}>
+                Try again
+              </Button>
+            }
+          >
+            Please check your connection and try again. Your details are still here.
+          </Alert>
+        )}
+
+        {form.submission === 'error' && !uploadFailed && (
           <Alert tone="error" title="We couldn't submit your confirmation.">
             {form.submissionMessage}
           </Alert>
