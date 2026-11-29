@@ -43,6 +43,47 @@
       name="twitter:image"
       content="https://sacrifice-one-pizza.vercel.app/og-image.png"
     />
+
+    <!-- The home page is rendered by script, so without these the browser only
+         finds the hero image and the fonts after the JavaScript has run. The
+         image entries must mirror <Illustration name="hero-shared-table">: same
+         files, 1x/2x and the 899px breakpoint, or the image downloads twice. -->
+    <link
+      rel="preload"
+      as="image"
+      media="(max-width: 899px)"
+      href="./src/assets/illustrations/s1p/S1P-ILL-002_shared-table_mobile@1x.webp"
+      imagesrcset="
+        ./src/assets/illustrations/s1p/S1P-ILL-002_shared-table_mobile@1x.webp 1x,
+        ./src/assets/illustrations/s1p/S1P-ILL-002_shared-table_mobile@2x.webp 2x
+      "
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      media="(min-width: 900px)"
+      href="./src/assets/illustrations/s1p/S1P-ILL-001_shared-table_desktop@1x.webp"
+      imagesrcset="
+        ./src/assets/illustrations/s1p/S1P-ILL-001_shared-table_desktop@1x.webp 1x,
+        ./src/assets/illustrations/s1p/S1P-ILL-001_shared-table_desktop@2x.webp 2x
+      "
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="./src/assets/fonts/Sora-Variable.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="./src/assets/fonts/Manrope-Variable.woff2"
+      crossorigin
+    />
   </head>
   <body>
     <div id="root"></div>
