@@ -97,3 +97,22 @@ describe('Header mobile menu', () => {
     expect(panel()).toHaveAttribute('inert')
   })
 })
+
+describe('Header and the testimonials page', () => {
+  beforeEach(() => {
+    mockIntersectionObserver()
+  })
+
+  it('links to it neither in the desktop nav nor in the mobile menu', () => {
+    window.history.pushState({}, '', '/testimonials.html')
+    const { container } = render(<Header />)
+    fireEvent.click(toggle()) // the mobile menu open
+
+    const links = Array.from(container.querySelectorAll('a'))
+    expect(panel().querySelectorAll('a').length).toBeGreaterThan(0)
+    links.forEach((link) => {
+      expect(link.getAttribute('href')).not.toContain('testimonials.html')
+      expect(link).not.toHaveAttribute('aria-current')
+    })
+  })
+})

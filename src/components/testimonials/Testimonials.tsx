@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
+import { QuoteSlide } from './QuoteSlide'
 import { Container } from '../ui/Container'
 import { useScrollReveal } from '../ui/useScrollReveal'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
-import { TESTIMONIALS, type Testimonial } from './testimonialsData'
+import { TESTIMONIALS } from './testimonialsData'
 
 const AUTOPLAY_MS = 7000
 // Must match --motion-duration-emphasized (360ms) in styles/tokens.css: the exit
@@ -13,79 +14,13 @@ const TRANSITION_MS = 360
 type Phase = 'idle' | 'exiting' | 'entering'
 
 /**
- * Display quotes (a sentence or two) get the large editorial size; long
- * testimonials (a paragraph) would be unreadably huge at that size, so they
- * drop to a reading size. Wording is never shortened. 160 characters is the
- * point where a quote stops fitting on a few lines at the large size.
- */
-const LONG_QUOTE_CHARS = 160
-
-function quoteSize(quote: string, isLead: boolean) {
-  if (quote.length > LONG_QUOTE_CHARS) {
-    return isLead
-      ? 'text-lg leading-relaxed md:text-xl lg:text-2xl'
-      : 'text-base leading-relaxed md:text-lg'
-  }
-  return isLead
-    ? 'text-2xl leading-snug md:text-3xl lg:text-4xl'
-    : 'text-xl leading-snug md:text-2xl'
-}
-
-/** The quote and its attribution: one slide's content. */
-function QuoteBody({
-  testimonial,
-  isLead,
-}: {
-  testimonial: Testimonial
-  isLead: boolean
-}) {
-  const paragraphs = testimonial.quote.split('\n\n')
-  // Sized by the whole quote, so a multi-paragraph one reads as one long quote.
-  const paragraphClasses = `font-display font-semibold tracking-tight text-ink ${quoteSize(
-    testimonial.quote,
-    isLead,
-  )}`
-
-  return (
-    <>
-      {isLead && (
-        // The tomato quote sticker: an ink-bordered disc with a quote mark.
-        <div aria-hidden="true" className="mb-6 flex items-center">
-          <span
-            className="flex size-12 items-center justify-center rounded-full border-[3px] border-line-ink
-              bg-brand-pill pt-2 font-display text-4xl font-bold leading-none text-white shadow-offset-sm"
-          >
-            &ldquo;
-          </span>
-        </div>
-      )}
-      <div data-quote className="space-y-4">
-        {paragraphs.map((paragraph, i) => (
-          <p key={i} className={paragraphClasses}>
-            {i === 0 && '“'}
-            {paragraph}
-            {i === paragraphs.length - 1 && '”'}
-          </p>
-        ))}
-      </div>
-      {/* Not <footer>: nested inside <blockquote> (not one of the sectioning
-          elements that suppress it), it would still map to the page's
-          contentinfo landmark role, creating a second "footer" alongside the
-          real one. */}
-      <p data-attribution className="mt-4 text-[15px] font-bold text-ink-2">
-        {testimonial.attribution}
-      </p>
-    </>
-  )
-}
-
-/**
  * Editorial crossfade, not a card carousel: outgoing quotes fade and lift
- * slightly, incoming quotes fade in from a matching offset, layout never
- * reflows: each column also holds an invisible copy of every quote in the same
- * grid cell, so it is always as tall as the tallest one. Two testimonials shown
- * together on desktop (one on mobile). See CLAUDE.md's testimonial-transition
- * note.
+ * slightly, incoming quotes fade in from a matching offset. The quotes sit in one
+ * bordered card whose height never changes between slides: each slide has a
+ * fixed height, long quotes are clipped with a fade and a "See more" link (see
+ * QuoteSlide). Two testimonials shown together from md up (one below). The full
+ * text of every testimonial lives on testimonials.html, reachable only from
+ * this card. See CLAUDE.md's testimonial-transition note.
  *
  * Autoplay is deliberately conservative (WCAG 2.2.2): it only runs while the
  * section is on screen, pauses on hover/focus, stops for good as soon as the
@@ -181,7 +116,7 @@ export function Testimonials() {
     goTo(target)
   }
 
-  const visible = [TESTIMONIALS[index], TESTIMONIALS[(index + 1) % count]]
+  const visible = [index, (index + 1) % count]
 
   const contentClasses =
     phase === 'exiting'
@@ -215,42 +150,53 @@ export function Testimonials() {
           Voices From Our Community
         </h2>
 
-        <div
-          ref={contentRef}
-          className="mt-12 grid gap-x-16 gap-y-10 md:mt-16 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-start"
-          aria-live={autoplayEnabled ? 'off' : 'polite'}
-        >
-          {visible.map((testimonial, i) => (
-            // One column: the invisible sizers and the visible quote share a
-            // grid cell. The second column exists only from md up.
-            <div key={i} className={i === 1 ? 'hidden md:grid md:pt-18' : 'grid'}>
-              {TESTIMONIALS.map((sizer) => (
-                <div
-                  key={sizer.quote}
-                  data-sizer
-                  aria-hidden="true"
-                  className="invisible [grid-area:1/1]"
-                >
-                  <QuoteBody testimonial={sizer} isLead={i === 0} />
-                </div>
-              ))}
+        {/* The card. The "Read all voices" sticker straddles its top border; the
+            top padding keeps the quotes clear of the half that hangs inside. */}
+        <div className="relative mt-14 rounded-card border-[3px] border-line-ink bg-elevated px-6 pt-8 pb-6 md:mt-18 md:px-8 md:pt-10 md:pb-8">
+          <a
+            href="/testimonials.html"
+            className="absolute -top-[1.5px] right-6 inline-flex min-h-11 -translate-y-1/2 items-center gap-2
+              rounded-ticket border-[3px] border-line-ink bg-highlight px-4 font-display text-[13px] font-bold
+              uppercase tracking-[0.08em] text-crust shadow-offset md:right-8
+              transition-[translate,box-shadow] duration-(--motion-duration-micro) ease-standard
+              hover:shadow-[7px_7px_0_0_var(--color-crust)] motion-safe:hover:-translate-x-0.5 motion-safe:hover:translate-y-[calc(-50%-2px)]
+              focus-visible:shadow-focus active:shadow-none active:duration-(--motion-duration-instant)
+              motion-safe:active:translate-x-0 motion-safe:active:translate-y-[calc(-50%+1px)]"
+          >
+            Read all voices ({count})
+            <Icon name="arrow-right" size={16} />
+          </a>
+
+          <div
+            ref={contentRef}
+            className="grid gap-x-12 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-start"
+            aria-live={autoplayEnabled ? 'off' : 'polite'}
+          >
+            {visible.map((position, i) => (
               <blockquote
                 key={`${index}-${i}`}
-                className={`self-start [grid-area:1/1] ${contentClasses} ${transitionClasses}`}
+                // The second quote exists only from md up; its top padding lines
+                // its text up with the lead quote's, below the sticker.
+                className={`${i === 1 ? 'hidden md:block md:pt-18' : ''} ${contentClasses} ${transitionClasses}`}
                 // The second quote follows the first by one 60ms step, except on
                 // the way out, where both leave together before the swap.
                 style={{
                   transitionDelay: i === 1 && phase !== 'exiting' ? '60ms' : '0ms',
                 }}
               >
-                <QuoteBody testimonial={testimonial} isLead={i === 0} />
+                <QuoteSlide
+                  testimonial={TESTIMONIALS[position]}
+                  position={position + 1}
+                  count={count}
+                  isLead={i === 0}
+                />
               </blockquote>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {count > 1 && (
-          <div className="mt-10 flex items-center gap-2">
+          <div className="mt-8 flex items-center gap-2">
             {/* Nine 44px dots do not fit a phone, so below sm they give way to
                 previous / position / next. */}
             <div className="flex items-center gap-1 sm:hidden">
@@ -286,8 +232,7 @@ export function Testimonials() {
                   its keyboard behavior would be worse than not claiming it. */}
               {TESTIMONIALS.map((testimonial, i) => (
                 <button
-                  // Attributions repeat ("Anonymous supporter"), so key by quote.
-                  key={testimonial.quote}
+                  key={testimonial.id}
                   type="button"
                   aria-current={i === index ? 'true' : undefined}
                   aria-label={`Show testimonial ${i + 1} of ${count}`}

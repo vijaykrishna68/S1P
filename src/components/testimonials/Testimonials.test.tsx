@@ -340,14 +340,12 @@ describe('Testimonials content (consent-form submissions)', () => {
     expect(t.leadQuote().match(/[“”]/g)).toHaveLength(2)
   })
 
-  it('reserves every quote invisibly, hidden from assistive technology', () => {
+  it('renders only the quotes on show, with no hidden sizer copies', () => {
     const t = setup()
-    const sizers = t.container.querySelectorAll('[data-sizer]')
-    expect(sizers).toHaveLength(18) // nine in each of the two columns
-    sizers.forEach((sizer) => {
-      expect(sizer).toHaveAttribute('aria-hidden', 'true')
-      expect(sizer).toHaveClass('invisible')
-    })
+    expect(t.container.querySelectorAll('[data-sizer]')).toHaveLength(0)
+    expect(t.container.querySelectorAll('.invisible')).toHaveLength(0)
+    expect(t.container.querySelectorAll('[data-quote]')).toHaveLength(2)
+    expect(t.container.querySelectorAll('[data-attribution]')).toHaveLength(2)
   })
 
   it('shows no name other than the listed attributions, and no email', () => {
@@ -365,5 +363,104 @@ describe('Testimonials content (consent-form submissions)', () => {
     )
     expect(inSource).toEqual(ATTRIBUTIONS)
     expect(dataSource).not.toMatch(EMAIL)
+  })
+})
+
+describe('Testimonials card links', () => {
+  /** jsdom does no layout: say how tall each quote's content and box are. */
+  function mockHeights(content: (quote: string) => number, box = 200) {
+    const isQuote = (el: Element) => el.hasAttribute('data-quote')
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+      this: Element,
+    ) {
+      return isQuote(this) ? content(this.textContent ?? '') : 0
+    })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (
+      this: Element,
+    ) {
+      return isQuote(this) ? box : 0
+    })
+  }
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const seeMore = () =>
+    screen.queryAllByRole('link', { name: /^Read the full testimonial/ })
+  const dot = (n: number) =>
+    screen.getByRole('button', { name: `Show testimonial ${n} of 9` })
+
+  it('links "Read all voices" to the testimonials page', () => {
+    setup()
+    expect(screen.getByRole('link', { name: /read all voices/i })).toHaveAttribute(
+      'href',
+      '/testimonials.html',
+    )
+  })
+
+  it('offers no "See more" when the quotes fit', () => {
+    mockHeights(() => 200)
+    const t = setup()
+    expect(seeMore()).toHaveLength(0)
+    expect(t.container.querySelector('[data-clipped]')).toBeNull()
+  })
+
+  it('tolerates a one pixel rounding difference', () => {
+    mockHeights(() => 201)
+    setup()
+    expect(seeMore()).toHaveLength(0)
+  })
+
+  it('offers "See more" only on the quote that overflows, linking to its anchor', () => {
+    // Only the first testimonial is "too tall".
+    mockHeights((text) => (text.includes(TESTIMONIALS[0].quote) ? 400 : 100))
+    const t = setup()
+
+    expect(seeMore()).toHaveLength(1)
+    const link = screen.getByRole('link', {
+      name: 'Read the full testimonial from Muthu S.',
+    })
+    expect(link).toHaveAttribute('href', '/testimonials.html#muthu-s')
+    expect(link).toHaveTextContent('See more')
+    expect(t.container.querySelectorAll('[data-clipped]')).toHaveLength(1)
+  })
+
+  it('re-checks on slide change, and tells anonymous entries apart by position', () => {
+    mockHeights((text) =>
+      TESTIMONIALS.some((q, i) => (i === 2 || i === 6) && text.includes(q.quote))
+        ? 400
+        : 100,
+    )
+    setup({ reducedMotion: true })
+
+    // Slide 1 shows entries 1 and 2: both fit.
+    expect(seeMore()).toHaveLength(0)
+
+    fireEvent.click(dot(3))
+    expect(
+      screen.getByRole('link', {
+        name: 'Read the full testimonial from Anonymous supporter, 3 of 9',
+      }),
+    ).toHaveAttribute('href', '/testimonials.html#supporter-1')
+
+    fireEvent.click(dot(7))
+    expect(
+      screen.getByRole('link', {
+        name: 'Read the full testimonial from Anonymous supporter, 7 of 9',
+      }),
+    ).toHaveAttribute('href', '/testimonials.html#supporter-2')
+
+    fireEvent.click(dot(4))
+    expect(seeMore()).toHaveLength(0)
+  })
+
+  it('gives every testimonial a unique slug id', () => {
+    const ids = TESTIMONIALS.map((t) => t.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    ids.forEach((id) => expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/))
+    expect(ids.filter((id) => id.startsWith('supporter-'))).toEqual([
+      'supporter-1',
+      'supporter-2',
+    ])
   })
 })
