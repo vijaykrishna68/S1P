@@ -466,7 +466,7 @@ has a real requirement yet.
 The homepage shows testimonials in one bordered card of constant height
 (`Testimonials.tsx` + `QuoteSlide.tsx`): two from `md`, one below, each slide a fixed
 height with its text clipped to whole lines (lead 5 on phones / 6 from `md`, second 7).
-On phones a quote under 80 characters (`SHORT_QUOTE_CHARS`) is set larger.
+At every width a quote under 80 characters (`SHORT_QUOTE_CHARS`) is set larger.
 A quote that is actually cut off (measured by `useIsClipped`: `scrollHeight` against
 `clientHeight`, re-checked by `ResizeObserver` and when fonts load) fades out with a
 `mask-image` and gets a "See more" link to `/testimonials.html#<id>`.
@@ -1089,11 +1089,30 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
   larger Sora size below `md`, to reduce empty space under short quotes while the card
   height stays constant.
 
+- **Short quotes are larger at every width**, in both card columns, superseding the
+  phone-only rule above. Clip heights are unchanged, so the card height is too.
+
+- **Home mobile performance: 92 back to 96 (Lighthouse 12, median of three, local
+  preview).** Cause: the redesign made a 94 kB hero image the largest contentful
+  element, discovered only after the script had run, on top of a home bundle that also
+  carried the upload library. Fixes, none of which change the look: `index.html`
+  preloads the hero scene (per breakpoint) and both fonts (`src/heroPreload.test.ts`
+  keeps them in step with `Illustration`); the priority image's entrance is a CSS
+  animation from first paint, no longer hidden until an observer fires; and
+  `@vercel/blob/client` (with `jose`, about 27 kB gzipped) is a dynamic import,
+  fetched two seconds after `load` (`warmUpUploader`) so a submit does not depend on a
+  download at that moment. If it cannot load, the donor sees the usual "couldn't
+  submit" message.
+
 ## 7. Performance Rules
 
 - Illustration and reveal entrances: `transform` + `opacity` only, once, via
   `IntersectionObserver` (no scroll listeners, no JS animation loop). The only image
-  loaded eagerly is the home hero (`priority`); every other scene is lazy.
+  loaded eagerly is the home hero (`priority`, preloaded in `index.html`, entering by
+  CSS); every other scene is lazy.
+- The home page's first load must not carry code only needed later in a flow: the
+  upload library is loaded on demand. Check the home chunks before adding a static
+  import of anything large.
 - No `backdrop-filter`/heavy blur, no continuous box-shadow animation.
 - Images (once added in later phases) must be sized/optimized and not block LCP.
 - Target: smooth on mid-range mobile. If the hero ever visibly affects scroll or
