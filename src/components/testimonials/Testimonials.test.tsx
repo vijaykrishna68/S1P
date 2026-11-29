@@ -385,8 +385,7 @@ describe('Testimonials card links', () => {
     vi.restoreAllMocks()
   })
 
-  const seeMore = () =>
-    screen.queryAllByRole('link', { name: /^See more/ })
+  const seeMore = () => screen.queryAllByRole('link', { name: /^See more/ })
   const dot = (n: number) =>
     screen.getByRole('button', { name: `Show testimonial ${n} of 9` })
 
@@ -452,6 +451,27 @@ describe('Testimonials card links', () => {
 
     fireEvent.click(dot(4))
     expect(seeMore()).toHaveLength(0)
+  })
+
+  it('sets a short lead quote larger on phones, and a long one at reading size', () => {
+    const t = setup({ reducedMotion: true })
+    const leadText = () => t.container.querySelector('blockquote [data-quote]')!
+
+    expect(TESTIMONIALS[0].quote.length).toBeLessThan(80)
+    expect(leadText()).toHaveClass('text-2xl', 'leading-snug', 'md:text-[22px]')
+
+    fireEvent.click(dot(7))
+    expect(TESTIMONIALS[6].quote.length).toBeGreaterThanOrEqual(80)
+    expect(leadText()).toHaveClass('text-[19px]', 'max-h-[7.5em]', 'md:max-h-[9em]')
+    expect(leadText()).not.toHaveClass('text-2xl')
+  })
+
+  it('leaves the second column at its own size, short or long', () => {
+    const t = setup()
+    const second = t.container.querySelectorAll('blockquote [data-quote]')[1]
+    expect(TESTIMONIALS[1].quote.length).toBeLessThan(80)
+    expect(second).toHaveClass('text-[17px]')
+    expect(second).not.toHaveClass('text-2xl')
   })
 
   it('gives every testimonial a unique slug id', () => {

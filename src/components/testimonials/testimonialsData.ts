@@ -69,3 +69,7 @@ export const TESTIMONIALS: Testimonial[] = [
 ]
 
 export const ANONYMOUS_ATTRIBUTION = 'Anonymous supporter'
+
+/** Quotes under this length get the larger display size (the Voices wall, and the
+ * homepage card on phones). Presentation only: wording is never shortened. */
+export const SHORT_QUOTE_CHARS = 80

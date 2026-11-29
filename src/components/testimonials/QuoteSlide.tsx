@@ -2,7 +2,11 @@ import { Icon } from '../ui/Icon'
 import { QuoteSticker } from './QuoteSticker'
 import { QuoteText } from './QuoteText'
 import { useIsClipped } from './useIsClipped'
-import { ANONYMOUS_ATTRIBUTION, type Testimonial } from './testimonialsData'
+import {
+  ANONYMOUS_ATTRIBUTION,
+  SHORT_QUOTE_CHARS,
+  type Testimonial,
+} from './testimonialsData'
 
 interface QuoteSlideProps {
   testimonial: Testimonial
@@ -12,13 +16,19 @@ interface QuoteSlideProps {
   isLead: boolean
 }
 
-// One calm size per column. The line height is in em, so a clip height in whole
-// lines is exact: lead 7 lines on mobile and 6 from md, second quote 7. A
+// One reading size per column. The line height is in em, so a clip height in
+// whole lines is exact: lead 5 lines on phones and 6 from md, second quote 7. A
 // paragraph break is exactly one blank line, which keeps the grid.
 const TEXT = {
   lead:
     'font-display font-semibold text-[19px] leading-[1.5] md:text-[22px] ' +
-    'max-h-[10.5em] md:max-h-[9em] space-y-[1.5em]',
+    'max-h-[7.5em] md:max-h-[9em] space-y-[1.5em]',
+  // A short lead quote is set larger on phones, like the Voices wall. Its clip
+  // height stays the five reading lines (5 x 19px x 1.5), so the card does not
+  // grow; from md it is the same as any lead quote.
+  leadShort:
+    'font-display font-semibold text-2xl leading-snug md:text-[22px] md:leading-[1.5] ' +
+    'max-h-[142.5px] md:max-h-[9em]',
   second:
     'font-text font-medium text-[17px] leading-[1.6] max-h-[11.2em] space-y-[1.6em]',
 }
@@ -34,7 +44,7 @@ const FADE = {
 // the attribution (16px gap + 24px line). A short quote sits at the top, with its
 // attribution directly under it.
 const HEIGHT = {
-  lead: 'h-[calc(19px*1.5*7+84px)] md:h-[calc(22px*1.5*6+84px)]',
+  lead: 'h-[calc(19px*1.5*5+84px)] md:h-[calc(22px*1.5*6+84px)]',
   second: 'h-[calc(17px*1.6*7+84px)]',
 }
 
@@ -42,6 +52,7 @@ export function QuoteSlide({ testimonial, position, count, isLead }: QuoteSlideP
   const { ref, clipped } = useIsClipped<HTMLDivElement>()
   const kind = isLead ? 'lead' : 'second'
   const { id, quote, attribution } = testimonial
+  const textKind = isLead && quote.length < SHORT_QUOTE_CHARS ? 'leadShort' : kind
   // Starts with the visible words, so voice control can use them (WCAG 2.5.3).
   const linkName =
     attribution === ANONYMOUS_ATTRIBUTION
@@ -60,7 +71,7 @@ export function QuoteSlide({ testimonial, position, count, isLead }: QuoteSlideP
           ref={ref}
           data-quote
           data-clipped={clipped || undefined}
-          className={`overflow-hidden text-ink ${TEXT[kind]} ${clipped ? FADE[kind] : ''}`}
+          className={`overflow-hidden text-ink ${TEXT[textKind]} ${clipped ? FADE[kind] : ''}`}
         >
           <QuoteText quote={quote} />
         </div>

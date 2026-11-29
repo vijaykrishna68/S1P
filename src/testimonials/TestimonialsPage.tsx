@@ -5,11 +5,11 @@ import { Button } from '../components/ui/Button'
 import { ClosingBand } from '../components/ui/ClosingBand'
 import { QuoteSticker } from '../components/testimonials/QuoteSticker'
 import { QuoteText } from '../components/testimonials/QuoteText'
-import { TESTIMONIALS } from '../components/testimonials/testimonialsData'
+import {
+  SHORT_QUOTE_CHARS,
+  TESTIMONIALS,
+} from '../components/testimonials/testimonialsData'
 import { useHashTarget } from './useHashTarget'
-
-/** Quotes under this length get the larger display size on the wall. */
-const SHORT_QUOTE_CHARS = 80
 
 const FEATURED = TESTIMONIALS.reduce((longest, t) =>
   t.quote.length > longest.quote.length ? t : longest,
