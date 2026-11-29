@@ -204,9 +204,9 @@ export function Testimonials() {
         </div>
 
         {count > 1 && (
-          <div className="mt-10 flex items-center gap-2">
+          <div className="mt-10 flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center gap-2"
+              className="flex flex-wrap items-center gap-2"
               role="group"
               aria-label="Testimonials"
             >
