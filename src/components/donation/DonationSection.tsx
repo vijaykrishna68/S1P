@@ -1,11 +1,34 @@
-import { useReducer } from 'react'
+import { useEffect, useReducer } from 'react'
 import { Container } from '../ui/Container'
 import { Illustration } from '../ui/Illustration'
 import { donationReducer, initialDonationState } from './donationReducer'
+import { warmUpUploader } from './donationService'
 import { AmountStep } from './steps/AmountStep'
 import { PaymentStep } from './steps/PaymentStep'
 import { ConfirmationStep } from './steps/ConfirmationStep'
 import { SuccessStep } from './steps/SuccessStep'
+
+/** Long enough after `load` not to compete with the first screen. */
+const WARM_UP_DELAY_MS = 2000
+
+/**
+ * Fetches the upload library shortly after the page has loaded: off the first
+ * screen's critical path, but long before any donor can reach the submit button.
+ */
+function useWarmUpUploader() {
+  useEffect(() => {
+    let timer: number | undefined
+    const schedule = () => {
+      timer = window.setTimeout(warmUpUploader, WARM_UP_DELAY_MS)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      window.removeEventListener('load', schedule)
+      window.clearTimeout(timer)
+    }
+  }, [])
+}
 
 /**
  * Owns the donation flow's step state (amount → payment → confirmation →
@@ -15,6 +38,7 @@ import { SuccessStep } from './steps/SuccessStep'
  */
 export function DonationSection() {
   const [state, dispatch] = useReducer(donationReducer, initialDonationState)
+  useWarmUpUploader()
 
   return (
     <section id="donate" className="pt-8 pb-16 md:pt-12 md:pb-24">

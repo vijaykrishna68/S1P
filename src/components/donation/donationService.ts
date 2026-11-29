@@ -1,4 +1,15 @@
-import { uploadPresigned } from '@vercel/blob/client'
+/** The one message for any failure that has no better one from the server. */
+const SUBMIT_FAILED = "We couldn't submit your confirmation. Please try again."
+
+/** The upload library is about a quarter of the home page's JavaScript and is
+ * only needed to submit, so it is its own chunk. */
+const loadUploader = () => import('@vercel/blob/client')
+
+/** Fetches the upload library ahead of need, so that submitting does not depend
+ * on a download at that moment. Failure is silent: submit tries again. */
+export function warmUpUploader() {
+  void loadUploader().catch(() => {})
+}
 
 export interface DonationSubmission {
   fullName: string
@@ -43,6 +54,11 @@ export async function submitDonation(submission: DonationSubmission): Promise<vo
   // storage path.
   const pathname = `donations/${crypto.randomUUID()}.${extension}`
 
+  // A failed download must not show the donor a module-loading error.
+  const { uploadPresigned } = await loadUploader().catch(() => {
+    throw new Error(SUBMIT_FAILED)
+  })
+
   const blob = await uploadPresigned(pathname, submission.screenshot, {
     access: 'private',
     handleUploadUrl: '/api/uploads/screenshot',
@@ -62,8 +78,6 @@ export async function submitDonation(submission: DonationSubmission): Promise<vo
 
   if (!response.ok) {
     const body: ApiErrorBody | null = await response.json().catch(() => null)
-    throw new Error(
-      body?.error?.message ?? "We couldn't submit your confirmation. Please try again.",
-    )
+    throw new Error(body?.error?.message ?? SUBMIT_FAILED)
   }
 }
