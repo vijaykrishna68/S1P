@@ -1101,8 +1101,15 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
   animation from first paint, no longer hidden until an observer fires; and
   `@vercel/blob/client` (with `jose`, about 27 kB gzipped) is a dynamic import,
   fetched two seconds after `load` (`warmUpUploader`) so a submit does not depend on a
-  download at that moment. If it cannot load, the donor sees the usual "couldn't
-  submit" message.
+  download at that moment. If it cannot load, that counts as an upload failure (below).
+
+- **Donors never see a technical upload error.** `submitDonation` wraps any failure of
+  the screenshot upload (library load, upload URL, transfer) in
+  `ScreenshotUploadError`, logging the cause with `console.error`. `ConfirmationStep`
+  shows "We couldn't upload your screenshot." with a "Try again" button, moves focus to
+  that alert and keeps the typed details and file. The file type and size messages and
+  the donations API's own messages are shown as before. The upload steps, API and
+  validation are unchanged.
 
 ## 7. Performance Rules
 
