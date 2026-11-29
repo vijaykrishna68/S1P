@@ -29,6 +29,7 @@ export default defineConfig({
         admin: resolve(import.meta.dirname, 'admin.html'),
         about: resolve(import.meta.dirname, 'about.html'),
         gallery: resolve(import.meta.dirname, 'gallery.html'),
+        testimonials: resolve(import.meta.dirname, 'testimonials.html'),
       },
     },
   },

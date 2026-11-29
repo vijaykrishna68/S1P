@@ -404,3 +404,39 @@ html:has(dialog[open]) {
     opacity var(--motion-duration-entrance) var(--motion-ease-emphasized),
     transform var(--motion-duration-entrance) var(--motion-ease-emphasized);
 }
+
+/*
+ * Arriving at a testimonial by its anchor (testimonials.html#id): a gold ring,
+ * edged in crust so it also reads as a focus indicator on cream (gold alone is
+ * under 3:1), plus a faint gold flash that fades once. The flash animates
+ * opacity only, and does not exist under reduced motion: the ring alone shows.
+ */
+[data-highlight] {
+  position: relative;
+  box-shadow:
+    0 0 0 4px var(--palette-gold-400),
+    0 0 0 6px var(--palette-crust-900);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-highlight]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--color-background-highlight);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    opacity: 0;
+    animation: anchor-flash var(--motion-duration-story) var(--motion-ease-standard);
+  }
+}
+
+@keyframes anchor-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
