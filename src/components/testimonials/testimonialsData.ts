@@ -4,32 +4,53 @@ export interface Testimonial {
 }
 
 /**
- * Real testimonials supplied by the client (Phase 4D, D2), replacing the
- * authored placeholders. Quote text is verbatim; do not edit it for style.
- * The anonymous donor asked not to be named, so they are attributed only as
- * "A long-time donor" — keep their name out of the codebase. Attributions are
- * names only: no titles or roles are added, even where a quote mentions one
- * (Dr Saravanan's quote calls him Founder Trustee and patron; whether that may
- * also be shown as his attribution is unconfirmed). Order is an editorial
- * choice, short voices first.
+ * Real testimonials from the client's consent form, which is the source of truth
+ * for both wording and naming. Quote text is verbatim as each person submitted it
+ * (only outer whitespace trimmed; paragraphs are joined by a space): do not
+ * correct, restyle or shorten it. Attributions follow each person's own
+ * display-name choice; people who chose Anonymous are "Anonymous supporter", and
+ * their real names must not appear anywhere in the repo. No emails, titles or
+ * roles are added.
  */
 export const TESTIMONIALS: Testimonial[] = [
   {
-    quote: 'Happy to be a part of helping students in need continue their education.',
-    attribution: 'A long-time donor',
+    quote: 'Transform community through Education',
+    attribution: 'Muthu S.',
   },
   {
-    quote: 'Creative thinking and silent service.',
-    attribution: 'Sairam',
+    quote: 'Give it to others before you spend',
+    attribution: 'Venkat R.',
+  },
+  {
+    quote: 'Creative thinking & Silent service',
+    attribution: 'Anonymous supporter',
+  },
+  {
+    quote: '💯 % Self satisfaction',
+    attribution: 'Vinoth E',
   },
   {
     quote:
-      'Being a Founder Trustee and patron of this Trust, I consider this one of the most important forms of service to those in need of education and support. This Trust has opened doors for many beneficiaries over the years. I am proud to be one of the founding members and to have seen the Trust grow in strength and substance over time.',
-    attribution: 'Dr G Saravanan',
+      'Helping hands. Doing good for society by helping future generations to reach their academic qualification',
+    attribution: 'Sasikumar R.',
+  },
+  {
+    quote: 'Happy to be a part of helping the needy students for education',
+    attribution: 'Sukumar Gopalan',
   },
   {
     quote:
-      'I feel truly elated and honoured to have been associated with S1P Trust for the past 10 years. It has been a deeply satisfying experience to be part of an organisation committed to supporting deserving students and helping them continue their education and achieve their goals. Being able to contribute, in whatever small way, to such a meaningful cause gives me immense happiness and a sense of fulfilment. I sincerely appreciate the efforts and dedication of everyone associated with S1P Trust. I wish the Trust continued success in its mission and hope it reaches and supports many more deserving students in the years to come. I am proud and grateful to be a part of the S1P family.',
+      "Sacrifice One Pizza is a set of good hands that help one show one's brotherhood to unknown brothers. They are a constant reminder that life is meant to lived together and progress is something to be experienced as a society and not as an individual. They are doing God's work and being generous enough to join hands with those willing to do their meager bit.",
+    attribution: 'Anonymous supporter',
+  },
+  {
+    quote:
+      'Being the Founder Trustee and patron of this Trust, this is one of the most important and best service to the needy who need to educate and uplift in their lives. This Trust has opened doors to many beneficiaries over the decade. Proud to be one of the founder members of this Trust and see this Trust grows in strength and substance over the period of time.',
+    attribution: 'Dr Saravanan G.',
+  },
+  {
+    quote:
+      'I feel truly elated and honoured to have been associated with S1P Trust for the past 10 years. It has been a deeply satisfying experience to be part of an organisation that is committed to supporting deserving students and helping them continue their education and achieve their goals. Being able to contribute, in whatever small way, to such a meaningful cause gives me immense happiness and a sense of fulfilment. I sincerely appreciate the efforts and dedication of everyone associated with S1P Trust. I wish the Trust continued success in its noble mission and hope it reaches and supports many more deserving students in the years to come. I am proud and grateful to be a part of the S1P family.',
     attribution: 'Valluru Srinivasu',
   },
 ]
