@@ -3,7 +3,7 @@ import { Icon } from '../ui/Icon'
 import { Container } from '../ui/Container'
 import { useScrollReveal } from '../ui/useScrollReveal'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
-import { TESTIMONIALS } from './testimonialsData'
+import { TESTIMONIALS, type Testimonial } from './testimonialsData'
 
 const AUTOPLAY_MS = 7000
 // Must match --motion-duration-emphasized (360ms) in styles/tokens.css: the exit
@@ -31,11 +31,61 @@ function quoteSize(quote: string, isLead: boolean) {
     : 'text-xl leading-snug md:text-2xl'
 }
 
+/** The quote and its attribution: one slide's content. */
+function QuoteBody({
+  testimonial,
+  isLead,
+}: {
+  testimonial: Testimonial
+  isLead: boolean
+}) {
+  const paragraphs = testimonial.quote.split('\n\n')
+  // Sized by the whole quote, so a multi-paragraph one reads as one long quote.
+  const paragraphClasses = `font-display font-semibold tracking-tight text-ink ${quoteSize(
+    testimonial.quote,
+    isLead,
+  )}`
+
+  return (
+    <>
+      {isLead && (
+        // The tomato quote sticker: an ink-bordered disc with a quote mark.
+        <div aria-hidden="true" className="mb-6 flex items-center">
+          <span
+            className="flex size-12 items-center justify-center rounded-full border-[3px] border-line-ink
+              bg-brand-pill pt-2 font-display text-4xl font-bold leading-none text-white shadow-offset-sm"
+          >
+            &ldquo;
+          </span>
+        </div>
+      )}
+      <div data-quote className="space-y-4">
+        {paragraphs.map((paragraph, i) => (
+          <p key={i} className={paragraphClasses}>
+            {i === 0 && '“'}
+            {paragraph}
+            {i === paragraphs.length - 1 && '”'}
+          </p>
+        ))}
+      </div>
+      {/* Not <footer>: nested inside <blockquote> (not one of the sectioning
+          elements that suppress it), it would still map to the page's
+          contentinfo landmark role, creating a second "footer" alongside the
+          real one. */}
+      <p data-attribution className="mt-4 text-[15px] font-bold text-ink-2">
+        {testimonial.attribution}
+      </p>
+    </>
+  )
+}
+
 /**
  * Editorial crossfade, not a card carousel: outgoing quotes fade and lift
  * slightly, incoming quotes fade in from a matching offset, layout never
- * reflows. Two testimonials shown together on desktop (one on mobile). See
- * CLAUDE.md's testimonial-transition note.
+ * reflows: each column also holds an invisible copy of every quote in the same
+ * grid cell, so it is always as tall as the tallest one. Two testimonials shown
+ * together on desktop (one on mobile). See CLAUDE.md's testimonial-transition
+ * note.
  *
  * Autoplay is deliberately conservative (WCAG 2.2.2): it only runs while the
  * section is on screen, pauses on hover/focus, stops for good as soon as the
@@ -123,6 +173,14 @@ export function Testimonials() {
   // Clears a pending quote swap on unmount (the handle is now actually stored).
   useEffect(() => () => window.clearTimeout(swapTimeoutRef.current), [])
 
+  // Choosing a quote by hand ends autoplay; the pause/play control can start it
+  // again.
+  const choose = (target: number) => {
+    setIsPlaying(false)
+    setForcePlay(false)
+    goTo(target)
+  }
+
   const visible = [TESTIMONIALS[index], TESTIMONIALS[(index + 1) % count]]
 
   const contentClasses =
@@ -159,51 +217,66 @@ export function Testimonials() {
 
         <div
           ref={contentRef}
-          className="mt-12 grid gap-x-16 gap-y-10 md:mt-16 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-end"
+          className="mt-12 grid gap-x-16 gap-y-10 md:mt-16 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-start"
           aria-live={autoplayEnabled ? 'off' : 'polite'}
         >
           {visible.map((testimonial, i) => (
-            <blockquote
-              key={`${index}-${i}`}
-              className={`${i === 1 ? 'hidden md:block' : ''} ${contentClasses} ${transitionClasses}`}
-              // The second quote follows the first by one 60ms step, except on
-              // the way out, where both leave together before the swap.
-              style={{ transitionDelay: i === 1 && phase !== 'exiting' ? '60ms' : '0ms' }}
-            >
-              {i === 0 && (
-                // The tomato quote sticker: an ink-bordered disc with a quote mark.
-                <div aria-hidden="true" className="mb-6 flex items-center">
-                  <span
-                    className="flex size-12 items-center justify-center rounded-full border-[3px] border-line-ink
-                      bg-brand-pill pt-2 font-display text-4xl font-bold leading-none text-white shadow-offset-sm"
-                  >
-                    &ldquo;
-                  </span>
+            // One column: the invisible sizers and the visible quote share a
+            // grid cell. The second column exists only from md up.
+            <div key={i} className={i === 1 ? 'hidden md:grid md:pt-18' : 'grid'}>
+              {TESTIMONIALS.map((sizer) => (
+                <div
+                  key={sizer.quote}
+                  data-sizer
+                  aria-hidden="true"
+                  className="invisible [grid-area:1/1]"
+                >
+                  <QuoteBody testimonial={sizer} isLead={i === 0} />
                 </div>
-              )}
-              <p
-                className={`font-display font-semibold tracking-tight text-ink ${quoteSize(
-                  testimonial.quote,
-                  i === 0,
-                )}`}
+              ))}
+              <blockquote
+                key={`${index}-${i}`}
+                className={`self-start [grid-area:1/1] ${contentClasses} ${transitionClasses}`}
+                // The second quote follows the first by one 60ms step, except on
+                // the way out, where both leave together before the swap.
+                style={{
+                  transitionDelay: i === 1 && phase !== 'exiting' ? '60ms' : '0ms',
+                }}
               >
-                “{testimonial.quote}”
-              </p>
-              {/* Not <footer>: nested inside <blockquote> (not one of the
-                  sectioning elements that suppress it), it would still map
-                  to the page's contentinfo landmark role, creating a second
-                  "footer" alongside the real one. */}
-              <p className="mt-4 text-[15px] font-bold text-ink-2">
-                {testimonial.attribution}
-              </p>
-            </blockquote>
+                <QuoteBody testimonial={testimonial} isLead={i === 0} />
+              </blockquote>
+            </div>
           ))}
         </div>
 
         {count > 1 && (
           <div className="mt-10 flex items-center gap-2">
+            {/* Nine 44px dots do not fit a phone, so below sm they give way to
+                previous / position / next. */}
+            <div className="flex items-center gap-1 sm:hidden">
+              <button
+                type="button"
+                onClick={() => choose(index - 1)}
+                aria-label="Previous testimonial"
+                className="pressable flex size-11 items-center justify-center rounded-full text-ink hover:bg-elevated"
+              >
+                <Icon name="arrow-left" size={20} />
+              </button>
+              <span className="tabular min-w-16 text-center text-[15px] font-bold text-ink">
+                {index + 1} of {count}
+              </span>
+              <button
+                type="button"
+                onClick={() => choose(index + 1)}
+                aria-label="Next testimonial"
+                className="pressable flex size-11 items-center justify-center rounded-full text-ink hover:bg-elevated"
+              >
+                <Icon name="arrow-right" size={20} />
+              </button>
+            </div>
+
             <div
-              className="flex items-center gap-2"
+              className="hidden items-center gap-2 sm:flex"
               role="group"
               aria-label="Testimonials"
             >
@@ -213,17 +286,12 @@ export function Testimonials() {
                   its keyboard behavior would be worse than not claiming it. */}
               {TESTIMONIALS.map((testimonial, i) => (
                 <button
-                  key={testimonial.attribution}
+                  // Attributions repeat ("Anonymous supporter"), so key by quote.
+                  key={testimonial.quote}
                   type="button"
                   aria-current={i === index ? 'true' : undefined}
                   aria-label={`Show testimonial ${i + 1} of ${count}`}
-                  onClick={() => {
-                    // Choosing a quote by hand ends autoplay; the pause/play
-                    // control can start it again.
-                    setIsPlaying(false)
-                    setForcePlay(false)
-                    goTo(i)
-                  }}
+                  onClick={() => choose(i)}
                   className="group flex min-h-11 min-w-11 items-center justify-center"
                 >
                   {/* The visible pill stays small; the button around it meets the
