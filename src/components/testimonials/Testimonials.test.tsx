@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import { mockIntersectionObserver, mockReducedMotion } from '../../test/motionMocks'
 import { Testimonials } from './Testimonials'
 import { TESTIMONIALS } from './testimonialsData'
+import dataSource from './testimonialsData.ts?raw'
 
 const AUTOPLAY_MS = 7000
 const SWAP_MS = 360
@@ -15,7 +16,10 @@ function setup(options: { reducedMotion?: boolean } = {}) {
   const utils = render(<Testimonials />)
   const section = utils.container.querySelector('section') as HTMLElement
   const leadQuote = () =>
-    utils.container.querySelector('blockquote p')?.textContent as string
+    Array.from(
+      utils.container.querySelector('blockquote [data-quote]')?.children ?? [],
+      (p) => p.textContent,
+    ).join('\n\n')
   const liveRegion = () => utils.container.querySelector('[aria-live]') as HTMLElement
   const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
   return { ...utils, motion, viewport, section, leadQuote, liveRegion, advance }
@@ -269,5 +273,97 @@ describe('Testimonials explicit pause/play control', () => {
     t.advance(AUTOPLAY_MS * 3)
     expect(t.leadQuote()).toBe(quoteText(0))
     expect(screen.queryByRole('button', { name: /testimonial autoplay/i })).toBeNull()
+  })
+})
+
+describe('Testimonials content (consent-form submissions)', () => {
+  const ATTRIBUTIONS = [
+    'Muthu S.',
+    'Venkat R.',
+    'Anonymous supporter',
+    'Vinoth E',
+    'Sasikumar R.',
+    'Sukumar Gopalan',
+    'Anonymous supporter',
+    'Dr Saravanan G.',
+    'Valluru Srinivasu',
+  ]
+  const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/
+
+  const lead = (container: HTMLElement) => container.querySelector('blockquote')!
+  const attribution = (container: HTMLElement) =>
+    lead(container).querySelector('[data-attribution]')?.textContent
+  const dot = (n: number) =>
+    screen.getByRole('button', { name: `Show testimonial ${n} of 9` })
+
+  it('holds exactly these nine attributions, in order', () => {
+    expect(TESTIMONIALS.map((t) => t.attribution)).toEqual(ATTRIBUTIONS)
+  })
+
+  it('reaches all nine through the dots, each with its listed attribution', () => {
+    const t = setup({ reducedMotion: true })
+    ATTRIBUTIONS.forEach((name, i) => {
+      fireEvent.click(dot(i + 1))
+      expect(t.leadQuote()).toBe(quoteText(i))
+      expect(attribution(t.container)).toBe(name)
+    })
+    expect(screen.getAllByRole('button', { name: /^Show testimonial/ })).toHaveLength(9)
+  })
+
+  it('reaches all nine with Previous and Next, wrapping at both ends', () => {
+    const t = setup({ reducedMotion: true })
+    const next = screen.getByRole('button', { name: 'Next testimonial' })
+    for (let i = 1; i <= 9; i++) {
+      fireEvent.click(next)
+      expect(t.leadQuote()).toBe(quoteText(i % 9))
+      expect(screen.getByText(`${(i % 9) + 1} of 9`)).toBeInTheDocument()
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Previous testimonial' }))
+    expect(t.leadQuote()).toBe(quoteText(8))
+  })
+
+  it('ends autoplay when Previous or Next is used', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Next testimonial' }))
+    expect(
+      screen.getByRole('button', { name: /start testimonial autoplay/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders the multi-paragraph quote as four paragraphs, quoted once', () => {
+    const t = setup({ reducedMotion: true })
+    fireEvent.click(dot(9))
+    const paragraphs = lead(t.container).querySelectorAll('[data-quote] p')
+    expect(paragraphs).toHaveLength(4)
+    expect(paragraphs[0].textContent?.startsWith('“')).toBe(true)
+    expect(paragraphs[3].textContent?.endsWith('”')).toBe(true)
+    expect(t.leadQuote().match(/[“”]/g)).toHaveLength(2)
+  })
+
+  it('reserves every quote invisibly, hidden from assistive technology', () => {
+    const t = setup()
+    const sizers = t.container.querySelectorAll('[data-sizer]')
+    expect(sizers).toHaveLength(18) // nine in each of the two columns
+    sizers.forEach((sizer) => {
+      expect(sizer).toHaveAttribute('aria-hidden', 'true')
+      expect(sizer).toHaveClass('invisible')
+    })
+  })
+
+  it('shows no name other than the listed attributions, and no email', () => {
+    const t = setup({ reducedMotion: true })
+    const shown = Array.from(
+      t.container.querySelectorAll('[data-attribution]'),
+      (node) => node.textContent,
+    )
+    shown.forEach((name) => expect(ATTRIBUTIONS).toContain(name))
+    expect(t.container.textContent).not.toMatch(EMAIL)
+
+    const inSource = Array.from(
+      dataSource.matchAll(/attribution: '([^']*)'/g),
+      (match) => match[1],
+    )
+    expect(inSource).toEqual(ATTRIBUTIONS)
+    expect(dataSource).not.toMatch(EMAIL)
   })
 })
