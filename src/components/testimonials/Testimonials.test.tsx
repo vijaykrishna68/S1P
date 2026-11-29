@@ -453,25 +453,31 @@ describe('Testimonials card links', () => {
     expect(seeMore()).toHaveLength(0)
   })
 
-  it('sets a short lead quote larger on phones, and a long one at reading size', () => {
+  it('sets a short lead quote larger at every width, and a long one at reading size', () => {
     const t = setup({ reducedMotion: true })
     const leadText = () => t.container.querySelector('blockquote [data-quote]')!
 
     expect(TESTIMONIALS[0].quote.length).toBeLessThan(80)
-    expect(leadText()).toHaveClass('text-2xl', 'leading-snug', 'md:text-[22px]')
+    expect(leadText()).toHaveClass('font-display', 'text-2xl', 'leading-snug')
+    // No narrower-screen override takes the size away again.
+    expect(leadText().className).not.toMatch(/md:text-|md:leading-/)
 
     fireEvent.click(dot(7))
     expect(TESTIMONIALS[6].quote.length).toBeGreaterThanOrEqual(80)
-    expect(leadText()).toHaveClass('text-[19px]', 'max-h-[7.5em]', 'md:max-h-[9em]')
+    expect(leadText()).toHaveClass('text-[19px]', 'md:text-[22px]', 'max-h-[7.5em]')
     expect(leadText()).not.toHaveClass('text-2xl')
   })
 
-  it('leaves the second column at its own size, short or long', () => {
-    const t = setup()
-    const second = t.container.querySelectorAll('blockquote [data-quote]')[1]
+  it('does the same in the second column: short larger, long at reading size', () => {
+    const t = setup({ reducedMotion: true })
+    const second = () => t.container.querySelectorAll('blockquote [data-quote]')[1]
+
     expect(TESTIMONIALS[1].quote.length).toBeLessThan(80)
-    expect(second).toHaveClass('text-[17px]')
-    expect(second).not.toHaveClass('text-2xl')
+    expect(second()).toHaveClass('font-display', 'text-2xl')
+
+    fireEvent.click(dot(6)) // second column now shows entry 7, a long one
+    expect(second()).toHaveClass('font-text', 'text-[17px]')
+    expect(second()).not.toHaveClass('text-2xl')
   })
 
   it('gives every testimonial a unique slug id', () => {

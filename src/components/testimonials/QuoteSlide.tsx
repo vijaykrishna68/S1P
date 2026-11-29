@@ -23,14 +23,14 @@ const TEXT = {
   lead:
     'font-display font-semibold text-[19px] leading-[1.5] md:text-[22px] ' +
     'max-h-[7.5em] md:max-h-[9em] space-y-[1.5em]',
-  // A short lead quote is set larger on phones, like the Voices wall. Its clip
-  // height stays the five reading lines (5 x 19px x 1.5), so the card does not
-  // grow; from md it is the same as any lead quote.
-  leadShort:
-    'font-display font-semibold text-2xl leading-snug md:text-[22px] md:leading-[1.5] ' +
-    'max-h-[142.5px] md:max-h-[9em]',
   second:
     'font-text font-medium text-[17px] leading-[1.6] max-h-[11.2em] space-y-[1.6em]',
+  // Short quotes are set larger at every width, like the Voices wall. Their clip
+  // heights are the reading text's, in pixels, so the card does not grow:
+  // 5 x 19px x 1.5 on phones, 6 x 22px x 1.5 from md, 7 x 17px x 1.6 second.
+  leadShort:
+    'font-display font-semibold text-2xl leading-snug max-h-[142.5px] md:max-h-[198px]',
+  secondShort: 'font-display font-semibold text-2xl leading-snug max-h-[190.4px]',
 }
 
 // The last two lines fade out. A mask on the text itself, so it works on any
@@ -52,7 +52,7 @@ export function QuoteSlide({ testimonial, position, count, isLead }: QuoteSlideP
   const { ref, clipped } = useIsClipped<HTMLDivElement>()
   const kind = isLead ? 'lead' : 'second'
   const { id, quote, attribution } = testimonial
-  const textKind = isLead && quote.length < SHORT_QUOTE_CHARS ? 'leadShort' : kind
+  const textKind = quote.length < SHORT_QUOTE_CHARS ? (`${kind}Short` as const) : kind
   // Starts with the visible words, so voice control can use them (WCAG 2.5.3).
   const linkName =
     attribution === ANONYMOUS_ATTRIBUTION
