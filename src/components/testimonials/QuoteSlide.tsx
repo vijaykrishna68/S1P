@@ -42,10 +42,11 @@ export function QuoteSlide({ testimonial, position, count, isLead }: QuoteSlideP
   const { ref, clipped } = useIsClipped<HTMLDivElement>()
   const kind = isLead ? 'lead' : 'second'
   const { id, quote, attribution } = testimonial
+  // Starts with the visible words, so voice control can use them (WCAG 2.5.3).
   const linkName =
     attribution === ANONYMOUS_ATTRIBUTION
-      ? `Read the full testimonial from ${attribution}, ${position} of ${count}`
-      : `Read the full testimonial from ${attribution}`
+      ? `See more: full testimonial from ${attribution}, ${position} of ${count}`
+      : `See more: full testimonial from ${attribution}`
 
   return (
     <>

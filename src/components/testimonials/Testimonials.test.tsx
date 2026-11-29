@@ -386,7 +386,7 @@ describe('Testimonials card links', () => {
   })
 
   const seeMore = () =>
-    screen.queryAllByRole('link', { name: /^Read the full testimonial/ })
+    screen.queryAllByRole('link', { name: /^See more/ })
   const dot = (n: number) =>
     screen.getByRole('button', { name: `Show testimonial ${n} of 9` })
 
@@ -418,7 +418,7 @@ describe('Testimonials card links', () => {
 
     expect(seeMore()).toHaveLength(1)
     const link = screen.getByRole('link', {
-      name: 'Read the full testimonial from Muthu S.',
+      name: 'See more: full testimonial from Muthu S.',
     })
     expect(link).toHaveAttribute('href', '/testimonials.html#muthu-s')
     expect(link).toHaveTextContent('See more')
@@ -439,14 +439,14 @@ describe('Testimonials card links', () => {
     fireEvent.click(dot(3))
     expect(
       screen.getByRole('link', {
-        name: 'Read the full testimonial from Anonymous supporter, 3 of 9',
+        name: 'See more: full testimonial from Anonymous supporter, 3 of 9',
       }),
     ).toHaveAttribute('href', '/testimonials.html#supporter-1')
 
     fireEvent.click(dot(7))
     expect(
       screen.getByRole('link', {
-        name: 'Read the full testimonial from Anonymous supporter, 7 of 9',
+        name: 'See more: full testimonial from Anonymous supporter, 7 of 9',
       }),
     ).toHaveAttribute('href', '/testimonials.html#supporter-2')
 
