@@ -6,8 +6,11 @@ import { DonationSection } from './components/donation/DonationSection'
 import { Testimonials } from './components/testimonials/Testimonials'
 import { FAQ } from './components/faq/FAQ'
 import { Footer } from './components/layout/Footer'
+import { useScrollToHash } from './components/ui/useScrollToHash'
 
 function App() {
+  useScrollToHash()
+
   return (
     <div id="top">
       <Header />
