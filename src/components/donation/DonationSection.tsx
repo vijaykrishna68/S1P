@@ -1,8 +1,9 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { Container } from '../ui/Container'
 import { Illustration } from '../ui/Illustration'
 import { donationReducer, initialDonationState } from './donationReducer'
 import { warmUpUploader } from './donationService'
+import { readDraft } from './confirmationDraft'
 import { AmountStep } from './steps/AmountStep'
 import { PaymentStep } from './steps/PaymentStep'
 import { ConfirmationStep } from './steps/ConfirmationStep'
@@ -37,7 +38,14 @@ function useWarmUpUploader() {
  * donationReducer.ts and CLAUDE.md's donation-architecture note.
  */
 export function DonationSection() {
-  const [state, dispatch] = useReducer(donationReducer, initialDonationState)
+  // Details saved just before a donor-requested reload: go straight back to the
+  // form, so nobody is walked through payment a second time.
+  const [draft, setDraft] = useState(readDraft)
+  const [state, dispatch] = useReducer(donationReducer, draft, (saved) =>
+    saved
+      ? { step: 'confirmation' as const, amount: saved.amount }
+      : initialDonationState,
+  )
   useWarmUpUploader()
 
   return (
@@ -71,7 +79,11 @@ export function DonationSection() {
                 {state.step === 'confirmation' && state.amount !== null && (
                   <ConfirmationStep
                     initialAmount={state.amount}
-                    onSuccess={() => dispatch({ type: 'SUBMISSION_SUCCEEDED' })}
+                    restoredValues={draft?.values}
+                    onSuccess={() => {
+                      setDraft(null)
+                      dispatch({ type: 'SUBMISSION_SUCCEEDED' })
+                    }}
                   />
                 )}
                 {state.step === 'success' && (

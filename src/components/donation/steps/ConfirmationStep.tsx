@@ -1,25 +1,44 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
-import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { useAutoFocus } from '../../ui/useAutoFocus'
 import { FormField, fieldControlClasses } from '../FormField'
 import { ScreenshotUploader } from '../ScreenshotUploader'
 import { useScreenshotUpload } from '../useScreenshotUpload'
-import { ScreenshotUploadError, submitDonation } from '../donationService'
+import {
+  RecordNotSentError,
+  ScreenshotUploadError,
+  submitDonation,
+  UploaderLoadError,
+} from '../donationService'
+import { clearDraft, saveDraft } from '../confirmationDraft'
+import { reloadPage } from '../reloadPage'
+import {
+  SUBMIT_ALERT_ID,
+  SubmitFailureAlert,
+  type SubmitFailure,
+} from '../SubmitFailureAlert'
 import {
   createInitialFormState,
   formReducer,
   validateConfirmationForm,
 } from '../confirmationFormReducer'
+import type { ConfirmationFormValues } from '../types'
 
 interface ConfirmationStepProps {
   initialAmount: number
+  /** Typed details carried over a reload (see confirmationDraft). */
+  restoredValues?: ConfirmationFormValues
   onSuccess: () => void
 }
 
 const inputClasses = fieldControlClasses
 
-const UPLOAD_ALERT_ID = 'upload-error'
+function failureOf(error: unknown): SubmitFailure {
+  if (error instanceof UploaderLoadError) return 'load'
+  if (error instanceof ScreenshotUploadError) return 'upload'
+  if (error instanceof RecordNotSentError) return 'record'
+  return 'server'
+}
 
 // Priority order for moving focus to the first invalid field after a failed
 // submit attempt — screen reader and keyboard users get taken straight to
@@ -31,27 +50,47 @@ const FIELD_FOCUS_ORDER = ['fullName', 'address', 'amountPaid', 'screenshot'] as
  * Payment done? Tell us who to thank. Never implies automatic verification
  * of the UPI transaction — the screenshot is the donor's proof of payment.
  */
-export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepProps) {
+export function ConfirmationStep({
+  initialAmount,
+  restoredValues,
+  onSuccess,
+}: ConfirmationStepProps) {
   const headingRef = useAutoFocus<HTMLHeadingElement>()
-  const [form, dispatch] = useReducer(formReducer, initialAmount, createInitialFormState)
+  const [form, dispatch] = useReducer(formReducer, initialAmount, (amount) => {
+    const initial = createInitialFormState(amount)
+    return restoredValues ? { ...initial, values: restoredValues } : initial
+  })
   const upload = useScreenshotUpload()
   // One key per submission attempt, not per HTTP request — reused across
   // retries so the server can treat a resubmit as a no-op. See
   // donationService.ts's DonationSubmission.idempotencyKey.
   const idempotencyKeyRef = useRef<string | null>(null)
-  // The last failure was the screenshot upload, which gets its own wording and a
-  // retry; every other failure keeps the server's message.
-  const [uploadFailed, setUploadFailed] = useState(false)
-  const showUploadError = form.submission === 'error' && uploadFailed
+  // A screenshot already stored by an attempt whose record request went
+  // unanswered: the next attempt with the same file sends only that request.
+  const storedRef = useRef<{ file: File; url: string } | null>(null)
+  // Set synchronously, so two presses in one frame cannot both send.
+  const inFlightRef = useRef(false)
+  const [failure, setFailure] = useState<SubmitFailure | null>(null)
+  const [detailsNotKept, setDetailsNotKept] = useState(false)
+  const [reloading, setReloading] = useState(false)
+  const shownFailure = form.submission === 'error' ? failure : null
 
   useEffect(() => {
-    if (showUploadError) document.getElementById(UPLOAD_ALERT_ID)?.focus()
-  }, [showUploadError])
+    // The server's own message keeps its earlier behaviour; the others move
+    // focus to the alert, which has the way forward.
+    if (shownFailure && shownFailure !== 'server') {
+      document.getElementById(SUBMIT_ALERT_ID)?.focus()
+    }
+  }, [shownFailure])
 
-  // Used by the form's submit and by "Try again": the upload is the first thing
-  // a submission does.
+  // Restored details are now in the form; the stored copy has done its job.
+  useEffect(() => {
+    if (restoredValues) clearDraft()
+  }, [restoredValues])
+
+  // Used by the form's submit and by "Try again".
   const submit = async () => {
-    if (form.submission === 'submitting') return // no duplicate submissions
+    if (inFlightRef.current) return // no duplicate submissions
 
     const errors = validateConfirmationForm(form.values, upload.state)
     if (Object.keys(errors).length > 0) {
@@ -66,19 +105,29 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
 
     idempotencyKeyRef.current ??= crypto.randomUUID()
 
-    setUploadFailed(false)
+    const file = upload.state.file
+    const stored = storedRef.current?.file === file ? storedRef.current : null
+
+    inFlightRef.current = true
+    setFailure(null)
     dispatch({ type: 'SUBMIT_STARTED' })
     try {
       await submitDonation({
         fullName: form.values.fullName.trim(),
         address: form.values.address.trim(),
         amountPaid: Number(form.values.amountPaid),
-        screenshot: upload.state.file,
+        screenshot: file,
         idempotencyKey: idempotencyKeyRef.current,
+        uploadedScreenshotUrl: stored?.url,
       })
+      clearDraft()
       onSuccess()
     } catch (err) {
-      setUploadFailed(err instanceof ScreenshotUploadError)
+      // Reuse the stored screenshot only while the outcome is unknown. Once the
+      // API has answered with an error it may have deleted it.
+      storedRef.current =
+        err instanceof RecordNotSentError ? { file, url: err.screenshotUrl } : null
+      setFailure(failureOf(err))
       dispatch({
         type: 'SUBMIT_FAILED',
         message:
@@ -86,7 +135,20 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
             ? err.message
             : "We couldn't submit your confirmation. Please try again.",
       })
+    } finally {
+      inFlightRef.current = false
     }
+  }
+
+  const reload = () => {
+    const saved = saveDraft({ amount: initialAmount, values: form.values })
+    // If the details cannot be kept, say so first; a second press reloads.
+    if (!saved && !detailsNotKept) {
+      setDetailsNotKept(true)
+      return
+    }
+    setReloading(true)
+    reloadPage()
   }
 
   const handleSubmit = (event: FormEvent) => {
@@ -193,26 +255,15 @@ export function ConfirmationStep({ initialAmount, onSuccess }: ConfirmationStepP
           />
         </FormField>
 
-        {showUploadError && (
-          <Alert
-            id={UPLOAD_ALERT_ID}
-            tabIndex={-1}
-            tone="error"
-            title="We couldn't upload your screenshot."
-            action={
-              <Button variant="secondary" onClick={() => void submit()}>
-                Try again
-              </Button>
-            }
-          >
-            Please check your connection and try again. Your details are still here.
-          </Alert>
-        )}
-
-        {form.submission === 'error' && !uploadFailed && (
-          <Alert tone="error" title="We couldn't submit your confirmation.">
-            {form.submissionMessage}
-          </Alert>
+        {shownFailure && (
+          <SubmitFailureAlert
+            failure={shownFailure}
+            message={form.submissionMessage}
+            detailsNotKept={detailsNotKept}
+            reloading={reloading}
+            onRetry={() => void submit()}
+            onReload={reload}
+          />
         )}
 
         <Button type="submit" size="lg" busy={isSubmitting} fullWidth>
