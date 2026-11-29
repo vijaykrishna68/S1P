@@ -41,7 +41,7 @@ describe('validateConfirmationForm', () => {
   })
 
   it.each(['1', '50', '100', '200', '299', '300', '500'])(
-    'accepts %s, because ₹300 is encouraged, not a minimum',
+    'accepts %s, because the suggested amount is encouraged, not a minimum',
     (amountPaid) => {
       const errors = validateConfirmationForm(
         { ...validValues, amountPaid },

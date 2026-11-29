@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockIntersectionObserver, mockReducedMotion } from '../../test/motionMocks'
+import { SUGGESTED_DONATION_AMOUNT } from '../../../shared/donationLimits'
 import { Footer } from '../layout/Footer'
 import { AmountStep } from './steps/AmountStep'
 import { SuccessStep } from './steps/SuccessStep'
@@ -37,7 +38,7 @@ describe('phone number placeholder guard', () => {
   })
 })
 
-describe('amount step: ₹300 is encouraged, not a minimum', () => {
+describe(`amount step: ₹${SUGGESTED_DONATION_AMOUNT} is encouraged, not a minimum`, () => {
   function enter(value: string) {
     const onContinue = vi.fn()
     const utils = render(<AmountStep onContinue={onContinue} />)
@@ -46,17 +47,27 @@ describe('amount step: ₹300 is encouraged, not a minimum', () => {
     return { onContinue, ...utils }
   }
 
-  it('presents ₹300 as the encouraged one-pizza amount, never as a minimum', () => {
+  it('presents the suggested amount as the encouraged one-pizza amount, never as a minimum', () => {
     const { container } = render(<AmountStep onContinue={() => {}} />)
     const text = container.textContent ?? ''
+    const amount = `₹${SUGGESTED_DONATION_AMOUNT}`
     expect(text).toMatch(
-      /₹300\s*—\s*about the value of one pizza\s*—\s*is what we encourage you to contribute/,
+      new RegExp(
+        `${amount}\\s*—\\s*about the value of one pizza\\s*—\\s*is what we encourage you to contribute`,
+      ),
     )
     expect(text).toMatch(/smaller amount is just as welcome/)
-    expect(text).not.toMatch(/minimum|at least ₹300|from ₹300/i)
+    expect(text).not.toMatch(new RegExp(`minimum|at least ${amount}|from ${amount}`, 'i'))
   })
 
-  it.each([50, 100, 200, 300, 500, 3000])('lets ₹%i proceed to payment', (amount) => {
+  it('starts with an empty field that only shows the suggested amount as placeholder', () => {
+    render(<AmountStep onContinue={() => {}} />)
+    const input = screen.getByLabelText('Amount')
+    expect(input).toHaveValue(null)
+    expect(input).toHaveAttribute('placeholder', String(SUGGESTED_DONATION_AMOUNT))
+  })
+
+  it.each([1, 50, 100, 200, 300, 500, 3000])('lets ₹%i proceed to payment', (amount) => {
     const { onContinue } = enter(String(amount))
     expect(onContinue).toHaveBeenCalledWith(amount)
   })
@@ -66,9 +77,11 @@ describe('amount step: ₹300 is encouraged, not a minimum', () => {
     expect(onContinue).not.toHaveBeenCalled()
   })
 
-  it('shows no "minimum ₹300" wording when an amount below ₹300 is entered', () => {
+  it('shows no minimum wording when an amount below the suggestion is entered', () => {
     const { container } = enter('50')
-    expect(container.textContent).not.toMatch(/between ₹300|minimum|at least/i)
+    expect(container.textContent).not.toMatch(
+      new RegExp(`between ₹${SUGGESTED_DONATION_AMOUNT}|minimum|at least`, 'i'),
+    )
   })
 
   it('rejects above the UPI ceiling', () => {

@@ -1,3 +1,5 @@
+import { SUGGESTED_DONATION_AMOUNT } from '../../../shared/donationLimits'
+
 // Seeded from Docs/02UI_UX.md §9 and not extended with invented questions.
 // Phase 4D: Q1 and Q2 now reflect the client's answers (what donations fund;
 // registration status, using the facts on the About page).
@@ -17,7 +19,7 @@ export const FAQ_ITEMS = [
     answer: 'Yes. Set a monthly reminder and scan the QR again each month.',
   },
   {
-    question: 'Is ₹300 enough?',
+    question: `Is ₹${SUGGESTED_DONATION_AMOUNT} enough?`,
     answer: 'Yes. Small, consistent contributions create lasting impact.',
   },
 ]

@@ -9,9 +9,9 @@
 /**
  * The smallest amount a donor may give: ₹1, a whole rupee. This is a technical
  * floor (UPI works in rupees; amountPaid is stored as a whole-rupee integer),
- * NOT the "one pizza" amount. Phase 4D: S1P confirmed that ₹300 is only the
- * encouraged contribution, so any valid amount below it (₹50, ₹100, ₹200 ...)
- * is a legitimate donation.
+ * NOT the "one pizza" amount. Phase 4D: S1P confirmed that the "one pizza"
+ * figure (now ₹500) is only the encouraged contribution, so any valid amount
+ * below it (₹50, ₹100, ₹300 ...) is a legitimate donation.
  */
 export const MIN_DONATION_AMOUNT = 1
 export const MAX_DONATION_AMOUNT = 3000
@@ -21,4 +21,4 @@ export const MAX_DONATION_AMOUNT = 3000
  * Display and messaging only: it is never a validation limit and is never
  * substituted for the amount a donor enters.
  */
-export const SUGGESTED_DONATION_AMOUNT = 300
+export const SUGGESTED_DONATION_AMOUNT = 500

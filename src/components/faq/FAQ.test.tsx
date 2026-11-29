@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { mockIntersectionObserver } from '../../test/motionMocks'
+import { SUGGESTED_DONATION_AMOUNT } from '../../../shared/donationLimits'
 import { FAQ } from './FAQ'
 import { FAQ_ITEMS } from './faqData'
 
@@ -41,6 +42,13 @@ describe('FAQ disclosure state', () => {
     fireEvent.click(trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(clip(0)).toHaveAttribute('inert')
+  })
+
+  it('asks about the suggested amount from the shared constant', () => {
+    render(<FAQ />)
+    expect(
+      screen.getByRole('button', { name: `Is ₹${SUGGESTED_DONATION_AMOUNT} enough?` }),
+    ).toBeInTheDocument()
   })
 
   it('keeps a single item open at a time', () => {
