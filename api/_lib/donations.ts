@@ -84,7 +84,9 @@ export async function createDonation(
     .limit(1)
   if (!raceWinner)
     throw new Error('Unreachable: unique constraint conflict but no existing row found.')
-  await safeDeleteBlob(input.screenshotUrl)
+  // A retry may carry the very screenshot the winner just recorded.
+  if (raceWinner.screenshotUrl !== input.screenshotUrl)
+    await safeDeleteBlob(input.screenshotUrl)
   return { outcome: 'duplicate', donation: raceWinner }
 }
 
