@@ -1111,6 +1111,25 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
   the donations API's own messages are shown as before. The upload steps, API and
   validation are unchanged.
 
+- **Submission failures have one recovery each** (`SubmitFailureAlert`). Upload failed:
+  "Try again" re-runs it. Upload library not downloaded (`UploaderLoadError`): "Reload
+  page", only ever on a press; the typed details (never the file) are kept in one
+  `sessionStorage` key (`confirmationDraft.ts`), and `DonationSection` returns straight
+  to the form so nobody is walked through payment again; the key is cleared once
+  restored or submitted. Record request unanswered (`RecordNotSentError`: network
+  error, 30s timeout, or 408/502/503/504 without the API's message): "Try again" sends
+  only that request.
+- **No duplicate donations on retry.** One idempotency key per confirmation form, reused
+  by every attempt; `donations.idempotency_key` is unique and a repeat returns the
+  original as success. The client allows one request in flight (a ref, so two presses in
+  one frame cannot both send). The stored screenshot is reused only while the outcome is
+  unknown: any API error answer may have deleted it, so the next attempt uploads again.
+- **API fix: the loser of an insert race no longer deletes the winner's screenshot.**
+  A retry can carry the same screenshot while the first request is still being
+  processed; cleanup now happens only if the loser's URL differs. Request and response
+  shapes are unchanged. Known residual: if such an overlapping retry is the request that
+  hits the hourly rate limit, that path still deletes the shared screenshot.
+
 ## 7. Performance Rules
 
 - Illustration and reveal entrances: `transform` + `opacity` only, once, via
