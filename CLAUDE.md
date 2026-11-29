@@ -315,7 +315,7 @@ src/
     impact/           Impact stats + useCountUp hook
     donation/         The donation flow (see below)
       steps/          One component per DonationStep screen
-    testimonials/     Editorial crossfade + testimonial data
+    testimonials/     Homepage testimonials card, shared quote parts + data
     faq/              Accordion + FAQ content
     ui/               Small reusable primitives (Button, Container, TextLink,
                        useScrollReveal, usePrefersReducedMotion, TwoTrack,
@@ -327,6 +327,7 @@ src/
                        used by the code-drawn EchoMark in mission/)
   assets/illustrations/  The processed PNGs those components import (Vite hashes
                        them). Originals: art/phase4c/preview/ (not shipped)
+  testimonials/       The Voices page (testimonials.html entry)
   styles/             Global CSS, Tailwind entry, design tokens, shared .reveal
                        and .step-enter entrance utilities
   App.tsx             Composes all sections in page order; no page-shell
@@ -459,6 +460,22 @@ of the same attempt is safely absorbed server-side rather than creating a duplic
 row — see `api/_lib/donations.ts`'s doc comment. Still intentionally not over-built
 with retry logic, request cancellation, or a generic API client, since none of that
 has a real requirement yet.
+
+### Testimonials: homepage card and Voices page
+
+The homepage shows testimonials in one bordered card of constant height
+(`Testimonials.tsx` + `QuoteSlide.tsx`): two from `md`, one below, each slide a fixed
+height with its text clipped to whole lines (lead 7 mobile / 6 desktop, second 7).
+A quote that is actually cut off (measured by `useIsClipped`: `scrollHeight` against
+`clientHeight`, re-checked by `ResizeObserver` and when fonts load) fades out with a
+`mask-image` and gets a "See more" link to `/testimonials.html#<id>`.
+
+`testimonials.html` (`src/testimonials/`, a Vite entry like Gallery) shows every
+testimonial in full: the longest featured on a rose slab, the rest in a CSS-column
+wall. It is reachable **only** from that card ("See more" and "Read all voices"); do
+not add it to the Header, mobile menu or Footer (tests enforce this). `useHashTarget`
+scrolls to, focuses and briefly highlights the article named in the hash. Each entry
+in `testimonialsData.ts` has a stable `id`; anonymous ones are `supporter-n`.
 
 ### Testimonial transition approach
 
@@ -1043,6 +1060,22 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
   page does not jump between slides; columns are top-aligned so a quote starts in the same
   place on every slide. Quotes containing a blank line render as
   paragraphs.
+
+- **Testimonials moved into a compact card, with full text on its own page.** This
+  supersedes the "Testimonial pager and height" entry above: reserving the tallest
+  quote's height left most of a phone screen empty under short quotes, so the card now
+  has a fixed, conventional height and long quotes are clipped with "See more". The
+  invisible sizer copies are gone. The pager (dots from `sm`, previous/next below),
+  autoplay, pause and reduced-motion behaviour are unchanged. "See more" has the
+  accessible name "Read the full testimonial from <name>" (with "n of count" for
+  anonymous entries) so the links are distinguishable.
+- **Arriving on the home page with a section hash scrolls to it** (`useScrollToHash`).
+  The page is script-rendered, so `/#donate` or `/#testimonials` from another page
+  stayed at the top; removing the first step's autofocus had uncovered this for
+  `/#donate`. Focus is not moved.
+- **Utilities that set `box-shadow` override the global focus ring.** An element with
+  a resting `shadow-offset` must also carry `focus-visible:shadow-focus` (the hero
+  button and "Read all voices" do).
 
 ## 7. Performance Rules
 
