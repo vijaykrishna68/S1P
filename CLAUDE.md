@@ -9,7 +9,7 @@ here changes, update the relevant section in the same commit.
 ## 1. Project Overview
 
 **Sacrifice One Pizza** is a single-page charity website. The premise: what you'd
-spend on one pizza (about ₹300) can instead fund someone's education, food, or
+spend on one pizza (about ₹500) can instead fund someone's education, food, or
 essential needs. It's a donation-first site — the whole page exists to get a visitor
 from "interesting idea" to a completed UPI donation in under a minute, without
 guilt-based messaging or poverty imagery.
@@ -154,7 +154,7 @@ return of focus, semantic headings. See §8.
 
 ## 4. UX Rules — Donation Flow
 
-Amounts are **user-entered**, never preset buttons. Valid UPI range: **₹1–₹3000**. ₹300 is the _encouraged_ "one pizza" amount, not a minimum (Phase 4D).
+Amounts are **user-entered**, never preset buttons. Valid UPI range: **₹1–₹3000**. ₹500 is the _encouraged_ "one pizza" amount, not a minimum (Phase 4D; amount raised from ₹300 later).
 Above ₹3000: the amount field shows a message directing the donor to call a
 placeholder phone number (rendered as a real `tel:` link, so tap-to-call already
 works on mobile — only the number itself is a placeholder).
@@ -315,7 +315,7 @@ src/
     impact/           Impact stats + useCountUp hook
     donation/         The donation flow (see below)
       steps/          One component per DonationStep screen
-    testimonials/     Editorial crossfade + placeholder testimonial data
+    testimonials/     Editorial crossfade + testimonial data
     faq/              Accordion + FAQ content
     ui/               Small reusable primitives (Button, Container, TextLink,
                        useScrollReveal, usePrefersReducedMotion, TwoTrack,
@@ -523,7 +523,7 @@ introduce one.
   avoids the single most common "AI-generated landing page" tell.
 - **Donation amounts are user-entered, not preset buttons** — overrides the PRD
   (which specified ₹300/₹500/₹700/₹1000 preset buttons) per direct, later user
-  instruction. UPI range was ₹300–₹3000 (PRD said ₹300–₹1000; superseded); Phase 4D later made ₹300 the encouraged amount rather than a minimum, with a floor of ₹1.
+  instruction. UPI range was ₹300–₹3000 (PRD said ₹300–₹1000; superseded); Phase 4D later made the "one pizza" figure an encouraged amount rather than a minimum, with a floor of ₹1; that figure is now ₹500 (see the entry below).
   Above-₹3000 donors are directed to call a phone number instead.
   See `Docs/02UI_UX.md` §5.1, which already reflects this.
 - **Static HTML/CSS/JS (per PRD) rejected in favor of React + TypeScript +
@@ -1025,6 +1025,24 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
 - **Footer social links were removed** (dead `href="#"` placeholders); the admin
   review status uses a Badge (pending, reviewed, rejected) rather than publish states,
   because those are the states the system actually has.
+
+- **Encouraged amount changed from ₹300 to ₹500 at the client's request; still not a
+  minimum.** `SUGGESTED_DONATION_AMOUNT` in `shared/donationLimits.ts` drives the amount
+  step's copy and placeholder and the FAQ question; the field starts empty and the
+  ₹1–₹3000 range is unchanged. `index.html`'s three descriptions are static copies.
+- **Testimonials were replaced with the nine consent-form submissions.** The form is
+  now the source of truth for wording (verbatim, outer whitespace trimmed) and for how
+  each person is named. The two people who chose Anonymous are attributed "Anonymous
+  supporter". One person previously shown by name is now anonymous at their request, and
+  one previously anonymous is now named at theirs. Real names of anonymous contributors
+  must not be added anywhere in the repo.
+- **Testimonial pager and height with nine quotes.** Nine 44px dot buttons plus the
+  pause control cannot fit one row at 360px, so below `sm` the dots give way to
+  Previous / "n of 9" / Next (same behaviour as picking a dot). Each column stacks an
+  invisible copy of every quote, so it always has the tallest quote's height and the
+  page does not jump between slides; columns are top-aligned so a quote starts in the same
+  place on every slide. Quotes containing a blank line render as
+  paragraphs.
 
 ## 7. Performance Rules
 
