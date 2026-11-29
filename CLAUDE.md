@@ -465,7 +465,8 @@ has a real requirement yet.
 
 The homepage shows testimonials in one bordered card of constant height
 (`Testimonials.tsx` + `QuoteSlide.tsx`): two from `md`, one below, each slide a fixed
-height with its text clipped to whole lines (lead 7 mobile / 6 desktop, second 7).
+height with its text clipped to whole lines (lead 5 on phones / 6 from `md`, second 7).
+On phones a quote under 80 characters (`SHORT_QUOTE_CHARS`) is set larger.
 A quote that is actually cut off (measured by `useIsClipped`: `scrollHeight` against
 `clientHeight`, re-checked by `ResizeObserver` and when fonts load) fades out with a
 `mask-image` and gets a "See more" link to `/testimonials.html#<id>`.
@@ -1067,7 +1068,7 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
   has a fixed, conventional height and long quotes are clipped with "See more". The
   invisible sizer copies are gone. The pager (dots from `sm`, previous/next below),
   autoplay, pause and reduced-motion behaviour are unchanged. "See more" has the
-  accessible name "Read the full testimonial from <name>" (with "n of count" for
+  accessible name "See more: full testimonial from <name>" (with "n of count" for
   anonymous entries) so the links are distinguishable.
 - **Arriving on the home page with a section hash scrolls to it** (`useScrollToHash`).
   The page is script-rendered, so `/#donate` or `/#testimonials` from another page
@@ -1076,6 +1077,17 @@ jsdom` comment instead of paying jsdom's setup cost on every test file,
 - **Utilities that set `box-shadow` override the global focus ring.** An element with
   a resting `shadow-offset` must also carry `focus-visible:shadow-focus` (the hero
   button and "Read all voices" do).
+
+- **"See more" names start with the visible words** ("See more: full testimonial from
+  ..."), replacing "Read the full testimonial from ...", so the accessible name contains
+  the label (WCAG 2.5.3).
+- **The Voices page's highlight is a gold ring with a crust edge outside it.** Gold
+  alone is under 3:1 on cream, so by itself it would not read as the focus indicator
+  on an article that has just received focus; the crust edge is kept for that reason.
+- **Phone card: five lead lines, short quotes larger.** The lead clip dropped from 7 to
+  5 lines on phones (6 from `md` is unchanged) and quotes under 80 characters use the
+  larger Sora size below `md`, to reduce empty space under short quotes while the card
+  height stays constant.
 
 ## 7. Performance Rules
 
