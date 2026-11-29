@@ -77,6 +77,18 @@ describe('Illustration', () => {
     expect(figure.dataset.illo).toBe('in')
   })
 
+  it('plays the priority image entrance from CSS, never hiding it by script', () => {
+    const { container, rerender } = render(
+      <Illustration name="hero-shared-table" priority />,
+    )
+    const figure = container.querySelector('figure')!
+    expect(figure).toHaveClass('illo-enter-now')
+    expect(figure.dataset.illo).toBeUndefined()
+
+    rerender(<Illustration name="hero-shared-table" priority animate="off" />)
+    expect(figure).not.toHaveClass('illo-enter-now')
+  })
+
   it('is never armed under reduced motion, or with animate="off"', () => {
     motion.set(true)
     const { container, rerender } = render(<Illustration name="impact-many-hands" />)

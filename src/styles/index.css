@@ -393,6 +393,24 @@ html:has(dialog[open]) {
 [data-theme='dark'] .illo-plate-dark {
   background-color: var(--color-illustration-plate);
 }
+/* The priority image's entrance: the same rise and fade, from first paint. It
+   starts at 1% opacity, not 0, so the browser counts the image as painted. */
+@media (prefers-reduced-motion: no-preference) {
+  .illo-enter-now {
+    animation: illo-enter-now var(--motion-duration-entrance)
+      var(--motion-ease-emphasized) both;
+  }
+}
+@keyframes illo-enter-now {
+  from {
+    opacity: 0.01;
+    transform: translateY(var(--motion-distance-md));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .illo[data-illo='armed'] {
   opacity: 0;
   transform: translateY(var(--motion-distance-md));

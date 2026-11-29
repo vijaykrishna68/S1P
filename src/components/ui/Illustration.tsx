@@ -91,7 +91,9 @@ interface IllustrationProps {
  * rises --motion-distance-md and fades in once over --motion-duration-entrance.
  * It never replays on scroll-back, and under reduced motion it is never armed.
  * The state lives in `data-illo` (see styles/index.css) rather than React
- * state, so arming does not re-render.
+ * state, so arming does not re-render. The `priority` image is already on screen
+ * at load, so it plays the same rise and fade as a CSS animation from its first
+ * paint instead (`illo-enter-now`, skipped under reduced motion).
  */
 export function Illustration({
   name,
@@ -105,7 +107,10 @@ export function Illustration({
   const scene: Scene = SCENES[name]
   const ref = useRef<HTMLElement>(null)
   const reducedMotion = usePrefersReducedMotion()
-  const animated = animate === 'auto' && !reducedMotion
+  const wantsEntrance = animate === 'auto'
+  // The priority (hero) image enters on load through CSS alone: arming it from an
+  // effect hid it until an observer fired, which delayed Largest Contentful Paint.
+  const animated = wantsEntrance && !priority && !reducedMotion
 
   useEffect(() => {
     const node = ref.current
@@ -142,7 +147,9 @@ export function Illustration({
   return (
     <figure
       ref={ref}
-      className={`illo m-0 overflow-hidden ${plate ? 'illo-plate' : 'illo-plate-dark'} ${className}`}
+      className={`illo m-0 overflow-hidden ${plate ? 'illo-plate' : 'illo-plate-dark'} ${
+        wantsEntrance && priority ? 'illo-enter-now' : ''
+      } ${className}`}
     >
       {scene.mobile ? (
         <picture>
