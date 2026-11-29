@@ -25,7 +25,11 @@ export function Hero() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <Button href="#donate" size="lg" className="shadow-offset">
+            <Button
+              href="#donate"
+              size="lg"
+              className="shadow-offset focus-visible:shadow-focus"
+            >
               Donate One Pizza
             </Button>
             <TextLink href="#mission">See How It Helps</TextLink>
